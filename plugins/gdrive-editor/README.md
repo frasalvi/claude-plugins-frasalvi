@@ -51,7 +51,7 @@ In Slides:
 
 Everything else in a granted presentation is allowed, including deleting slides and inserting images from public URLs.
 
-Everywhere: writes to the grant directory through `Edit`, `Write`, `NotebookEdit`, `Bash` or `PowerShell`. If the gatekeeper itself fails on a Google call, the call is denied. Every MCP call fails closed when the gatekeeper fails to run, because a Google server need not carry the `claude_ai_Google_` prefix. When Node is missing entirely, the MCP entry still denies any call whose input names Google Docs, Sheets, Slides or Drive (tool or server name, any case), which covers every call the gatekeeper would classify as Google, denies everything if that check itself fails, and lets the rest through; the file tools are let through then too, since no grant can exist without Node.
+Everywhere: writes to the grant directory through `Edit`, `Write`, `NotebookEdit`, `Bash` or `PowerShell`. If the gatekeeper itself fails on a Google call, the call is denied. Every MCP call fails closed when the gatekeeper fails to run, because a Google server need not carry the `claude_ai_Google_` prefix. When Node is missing entirely, the MCP entry still denies any call whose tool or server name mentions Google Docs, Sheets, Slides or Drive (any case; the tool's arguments are not searched), which covers every call the gatekeeper would classify as Google, denies everything if that check itself fails, and lets the rest through; the file tools are let through then too, since no grant can exist without Node.
 
 ## Known limits
 
