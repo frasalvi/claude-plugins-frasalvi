@@ -1,0 +1,22 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gdrive-editor:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Ubuntu runs the node-missing fallback tests, which skip on Windows
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test plugins/gdrive-editor/hooks/test/*.test.js
+        shell: bash
