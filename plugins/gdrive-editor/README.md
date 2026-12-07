@@ -67,3 +67,5 @@ Everywhere: writes to the grant directory through `Edit`, `Write`, `NotebookEdit
 ```
 node --test plugins/gdrive-editor/hooks/test/*.test.js
 ```
+
+CI runs them on Ubuntu and Windows for every pull request and push to `main`. The tests of the node-missing fallbacks skip on Windows, so only the Ubuntu job runs them.
