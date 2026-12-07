@@ -7,7 +7,7 @@ A Claude Code plugin that lets an agent work on Google Docs, Sheets and Slides t
 ## Setup
 
 - Connect the **claude.ai Google Docs**, **claude.ai Google Sheets** and **claude.ai Google Slides** connectors, via `/mcp`. Never connect Google Drive: it can search and list files, which is exactly the exposure this plugin avoids. The gatekeeper denies Drive calls anyway.
-- Node must be on the PATH that Claude Code starts with (the hooks are plain Node, no dependencies). Without it, every MCP call is denied until Node is installed and Claude restarted; `Bash`, `Edit` and the other file tools keep working, so you can install it from the session.
+- Node must be on the PATH that Claude Code starts with (the hooks are plain Node, no dependencies). Without it, every Google Docs, Sheets, Slides and Drive call is denied until Node is installed and Claude restarted; other MCP servers, `Bash`, `Edit` and the other file tools keep working, so you can install it from the session.
 - The Google Docs connector is off by default in new claude.ai chats. Switch the connectors on there only knowingly, because chats are not gated (see Known limits).
 
 ## Usage
@@ -51,7 +51,7 @@ In Slides:
 
 Everything else in a granted presentation is allowed, including deleting slides and inserting images from public URLs.
 
-Everywhere: writes to the grant directory through `Edit`, `Write`, `NotebookEdit`, `Bash` or `PowerShell`. If the gatekeeper itself fails on a Google call, the call is denied. Every MCP call fails closed when the gatekeeper cannot run, because a Google server need not carry the `claude_ai_Google_` prefix; the file tools are let through only when Node is missing entirely, since no grant can exist without it.
+Everywhere: writes to the grant directory through `Edit`, `Write`, `NotebookEdit`, `Bash` or `PowerShell`. If the gatekeeper itself fails on a Google call, the call is denied. Every MCP call fails closed when the gatekeeper fails to run, because a Google server need not carry the `claude_ai_Google_` prefix. When Node is missing entirely, the MCP entry still denies any call whose input names Google Docs, Sheets, Slides or Drive (tool or server name, any case), which covers every call the gatekeeper would classify as Google, denies everything if that check itself fails, and lets the rest through; the file tools are let through then too, since no grant can exist without Node.
 
 ## Known limits
 

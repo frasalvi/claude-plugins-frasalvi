@@ -186,13 +186,13 @@ test('hooks.json is valid and points at existing scripts', () => {
   }
   assert.strictEqual(cmds.length, 4);
   for (const h of cmds) {
-    const m = /^(?:command -v node >\/dev\/null 2>&1 \|\| exit 0; )?node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/([\w-]+\.js)"$/.exec(h.command);
+    const m = /^(?:command -v node >\/dev\/null 2>&1 (?:\|\| exit 0; |&& exec ))?node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/([\w-]+\.js)"(?:;|$)/.exec(h.command);
     assert.ok(m, h.command);
     assert.ok(fs.existsSync(path.join(HOOKS, m[1])), m[1]);
   }
   const [mcp, files] = cfg.hooks.PreToolUse;
   assert.strictEqual(mcp.matcher, 'mcp__.*');
-  assert.strictEqual(mcp.hooks[0].command, 'node "${CLAUDE_PLUGIN_ROOT}/hooks/gate.js"');
+  assert.match(mcp.hooks[0].command, /^command -v node >\/dev\/null 2>&1 && exec node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/gate\.js"; /);
   assert.strictEqual(files.matcher, '^Edit$|^Write$|^NotebookEdit$|^Bash$|^PowerShell$');
   assert.match(files.hooks[0].command, /^command -v node /);
   for (const pre of [mcp, files]) {
@@ -219,6 +219,43 @@ test('the file-write gate passes when node is missing and still gates when prese
   assert.strictEqual(missing.stdout, '');
 
   const present = sh(path.dirname(process.execPath));
+  assert.strictEqual(present.status, 0);
+  assert.strictEqual(JSON.parse(present.stdout).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+test('the MCP gate blocks only Google calls when node is missing and still gates when present', { skip: process.platform === 'win32' }, () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(HOOKS, 'hooks.json'), 'utf8'));
+  const cmd = cfg.hooks.PreToolUse[0].hooks[0].command;
+  const root = path.join(HOOKS, '..');
+  const dir = tmpDir();
+  // A PATH with the shell tools the entry uses but no node
+  const noNode = tmpDir();
+  for (const tool of ['cat', 'grep']) {
+    const found = spawnSync('/bin/sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).stdout.trim();
+    fs.symlinkSync(found, path.join(noNode, tool));
+  }
+  const sh = (pathVar, input) => spawnSync('/bin/sh', ['-c', cmd], {
+    input: JSON.stringify(input),
+    encoding: 'utf8',
+    env: { PATH: pathVar, CLAUDE_PLUGIN_ROOT: root, GDRIVE_GRANT_DIR: dir },
+  });
+  const other = { session_id: 's1', tool_name: 'mcp__claude-artifacts__guide', mcp_server: { name: 'claude-artifacts' }, tool_input: {} };
+  const docs = { session_id: 's1', tool_name: 'mcp__claude_ai_Google_Docs__read_doc', tool_input: { document_id: A } };
+  const renamed = { session_id: 's1', tool_name: 'mcp__gdocs__read_doc', mcp_server: { name: 'Corp Google Sheets' }, tool_input: {} };
+
+  const passed = sh(noNode, other);
+  assert.strictEqual(passed.status, 0);
+  assert.strictEqual(passed.stdout, '');
+  for (const google of [docs, renamed]) {
+    const blocked = sh(noNode, google);
+    assert.strictEqual(blocked.status, 2, google.tool_name);
+    assert.match(blocked.stderr, /node is not on PATH/);
+  }
+
+  const noTools = sh(tmpDir(), docs);
+  assert.strictEqual(noTools.status, 2);
+
+  const present = sh(`${path.dirname(process.execPath)}:${noNode}`, docs);
   assert.strictEqual(present.status, 0);
   assert.strictEqual(JSON.parse(present.stdout).hookSpecificOutput.permissionDecision, 'deny');
 });

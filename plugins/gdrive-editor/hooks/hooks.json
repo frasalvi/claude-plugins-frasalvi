@@ -13,7 +13,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/gate.js\"",
+            "command": "command -v node >/dev/null 2>&1 && exec node \"${CLAUDE_PLUGIN_ROOT}/hooks/gate.js\"; printf '%s' \"$(cat)\" | grep -qiE 'google[_ ](docs|sheets|slides|drive)'; [ $? -eq 1 ] && exit 0; echo 'gdrive-editor: node is not on PATH, so Google calls are blocked' >&2; exit 2",
             "timeout": 10,
             "onFailure": "block"
           }
