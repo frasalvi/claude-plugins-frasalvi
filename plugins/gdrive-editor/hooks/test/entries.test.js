@@ -228,12 +228,10 @@ test('the MCP gate blocks only Google calls when node is missing and still gates
   const cmd = cfg.hooks.PreToolUse[0].hooks[0].command;
   const root = path.join(HOOKS, '..');
   const dir = tmpDir();
-  // A PATH with the shell tools the entry uses but no node
+  // A PATH with grep, the only external tool the entry uses, but no node
   const noNode = tmpDir();
-  for (const tool of ['cat', 'grep']) {
-    const found = spawnSync('/bin/sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).stdout.trim();
-    fs.symlinkSync(found, path.join(noNode, tool));
-  }
+  const grep = spawnSync('/bin/sh', ['-c', 'command -v grep'], { encoding: 'utf8' }).stdout.trim();
+  fs.symlinkSync(grep, path.join(noNode, 'grep'));
   const sh = (pathVar, input) => spawnSync('/bin/sh', ['-c', cmd], {
     input: JSON.stringify(input),
     encoding: 'utf8',
@@ -242,10 +240,13 @@ test('the MCP gate blocks only Google calls when node is missing and still gates
   const other = { session_id: 's1', tool_name: 'mcp__claude-artifacts__guide', mcp_server: { name: 'claude-artifacts' }, tool_input: {} };
   const docs = { session_id: 's1', tool_name: 'mcp__claude_ai_Google_Docs__read_doc', tool_input: { document_id: A } };
   const renamed = { session_id: 's1', tool_name: 'mcp__gdocs__read_doc', mcp_server: { name: 'Corp Google Sheets' }, tool_input: {} };
+  const mentions = { session_id: 's1', tool_name: 'mcp__claude-artifacts__create', mcp_server: { name: 'claude-artifacts' }, tool_input: { content: 'A guide to Google Docs' } };
 
-  const passed = sh(noNode, other);
-  assert.strictEqual(passed.status, 0);
-  assert.strictEqual(passed.stdout, '');
+  for (const nonGoogle of [other, mentions]) {
+    const passed = sh(noNode, nonGoogle);
+    assert.strictEqual(passed.status, 0, nonGoogle.tool_name);
+    assert.strictEqual(passed.stdout, '');
+  }
   for (const google of [docs, renamed]) {
     const blocked = sh(noNode, google);
     assert.strictEqual(blocked.status, 2, google.tool_name);
